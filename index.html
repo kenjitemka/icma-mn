@@ -1867,5 +1867,399 @@ document.querySelectorAll('.fi').forEach(el=>obs.observe(el));
 rGrid();
 buildScoreFields();
 </script>
+
+<!-- ICMA AI CHATBOT WIDGET - paste before </body> in index.html -->
+<style>
+#icma-chat-btn{position:fixed;bottom:28px;right:28px;z-index:9999;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#C9920A,#f5c842);border:none;cursor:pointer;box-shadow:0 4px 20px rgba(201,146,10,.5);display:flex;align-items:center;justify-content:center;transition:all .25s;font-size:26px}
+#icma-chat-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(201,146,10,.6)}
+#icma-chat-btn .notif{position:absolute;top:-3px;right:-3px;width:18px;height:18px;border-radius:50%;background:#ef4444;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+#icma-chat-win{position:fixed;bottom:100px;right:28px;z-index:9998;width:380px;height:580px;background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.2);display:flex;flex-direction:column;overflow:hidden;transition:all .3s cubic-bezier(.34,1.56,.64,1);transform-origin:bottom right}
+#icma-chat-win.hidden{transform:scale(.8) translateY(20px);opacity:0;pointer-events:none}
+.chat-header{background:linear-gradient(135deg,#1d1d1f 0%,#3d3d3f 100%);padding:16px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.chat-av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#C9920A,#f5c842);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.chat-hinfo{flex:1}
+.chat-hname{font-size:15px;font-weight:700;color:#fff}
+.chat-hstatus{font-size:11px;color:rgba(255,255,255,.6);display:flex;align-items:center;gap:4px}
+.chat-hstatus::before{content:'';width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
+.chat-hclose{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);border:none;cursor:pointer;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.chat-hclose:hover{background:rgba(255,255,255,.2)}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#f9f9fb;scroll-behavior:smooth}
+.chat-msgs::-webkit-scrollbar{width:4px}
+.chat-msgs::-webkit-scrollbar-track{background:transparent}
+.chat-msgs::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}
+.msg-wrap{display:flex;gap:8px;animation:msgIn .25s ease}
+.msg-wrap.user{flex-direction:row-reverse}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-top:2px}
+.msg-av.bot{background:linear-gradient(135deg,#C9920A,#f5c842);color:#fff}
+.msg-av.usr{background:#1d1d1f;color:#fff;font-size:11px}
+.msg-bubble{max-width:82%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.6;word-break:break-word}
+.msg-bubble.bot{background:#fff;color:#1d1d1f;border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.msg-bubble.usr{background:#1d1d1f;color:#fff;border-bottom-right-radius:4px}
+.msg-bubble a{color:#C9920A;text-decoration:underline}
+.msg-bubble strong{font-weight:700}
+.msg-time{font-size:10px;color:#9ca3af;margin-top:3px;padding:0 4px}
+.quick-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
+.chip{padding:6px 12px;border-radius:980px;border:1px solid #e5e7eb;background:#fff;font-size:12px;color:#374151;cursor:pointer;transition:all .15s;white-space:nowrap;font-family:inherit}
+.chip:hover{background:#C9920A;border-color:#C9920A;color:#fff}
+.chat-footer{padding:12px 14px;border-top:1px solid #f0f0f0;background:#fff;flex-shrink:0}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-textarea{flex:1;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 14px;font-size:13px;font-family:inherit;color:#1d1d1f;resize:none;outline:none;max-height:100px;line-height:1.5;transition:border-color .15s}
+.chat-textarea:focus{border-color:#C9920A}
+.chat-textarea::placeholder{color:#9ca3af}
+.chat-send{width:38px;height:38px;border-radius:50%;background:#C9920A;border:none;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;font-size:15px}
+.chat-send:hover{background:#9a6e08}
+.chat-send:disabled{opacity:.4;cursor:not-allowed}
+.chat-footer-note{font-size:10px;color:#9ca3af;text-align:center;margin-top:8px}
+.typing-ind{display:flex;align-items:center;gap:4px;padding:8px 12px}
+.typing-ind span{width:6px;height:6px;border-radius:50%;background:#C9920A;animation:typingBounce 1.2s infinite}
+.typing-ind span:nth-child(2){animation-delay:.15s}
+.typing-ind span:nth-child(3){animation-delay:.3s}
+@keyframes typingBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.school-card-mini{background:#f9f9fb;border-radius:10px;border:1px solid #e5e7eb;padding:10px 12px;margin:4px 0;cursor:pointer;transition:all .15s}
+.school-card-mini:hover{border-color:#C9920A;background:#fdf4de}
+.school-card-mini .sc-mini-name{font-size:13px;font-weight:700;color:#1d1d1f;margin-bottom:3px}
+.school-card-mini .sc-mini-meta{font-size:11px;color:#6b7280}
+.school-card-mini .sc-mini-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.school-card-mini .sc-mini-tag{font-size:10px;padding:2px 6px;border-radius:4px;background:#fff;border:1px solid #e5e7eb;color:#6b7280}
+</style>
+
+<!-- Chat button -->
+<button id="icma-chat-btn" onclick="toggleChat()" title="ICMA AI Зөвлөх">
+  🎓
+  <div class="notif" id="chat-notif">1</div>
+</button>
+
+<!-- Chat window -->
+<div id="icma-chat-win" class="hidden">
+  <div class="chat-header">
+    <div class="chat-av">🎓</div>
+    <div class="chat-hinfo">
+      <div class="chat-hname">ICMA AI Зөвлөх</div>
+      <div class="chat-hstatus">Онлайн · Одоо хариулна</div>
+    </div>
+    <button class="chat-hclose" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs"></div>
+  <div class="quick-chips" id="quick-chips"></div>
+  <div class="chat-footer">
+    <div class="chat-input-row">
+      <textarea class="chat-textarea" id="chat-inp" rows="1" placeholder="Асуулт асуух..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="chat-send" id="chat-send" onclick="sendMsg()">➤</button>
+    </div>
+    <div class="chat-footer-note">⚡ Claude AI · ICMA мэдээллийн санд суурилсан</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// ICMA AI CHATBOT
+// ═══════════════════════════════════════════════
+
+const ICMA_KB = `
+=== ICMA ТУХАЙ ===
+ICMA ХХК нь Монголын анхдагч ICEF итгэмжлэгдсэн боловсролын агентлаг. 2011 оноос хойш ажиллаж байна. 
+Хаяг: Улаанбаатар, Сүхбаатар дүүрэг, The Blue Sky урд, Meru Tower 903 тоот.
+Утас: +976 7509 4499. Имэйл: info@icma.mn. Ажлын цаг: Да-Ба 10:00-18:00.
+Казахстан оффис: +7 747 933 0429, Aiko.a2000@gmail.com
+Австрали оффис: Suite 1601-1602, 87-89 Liverpool St, Sydney NSW 2000, +61 2 9264 7171
+Статистик: 5,202 Австралийн виз, 107 Ирландын виз, 91 Финландын виз, 53 Шинэ Зеландын виз. 96% визийн амжилт. 80+ хамтрагч сургууль. 13 улс.
+ICEF Accredited 2022, 2023, 2024, 2025 онуудад.
+
+=== УЛСУУД ===
+Австрали: 24 сургууль, хамгийн их туршлагатай чиглэл, Work & Holiday 462 виз
+Финланд: 15 сургууль, дэлхийн №1 боловсрол, €6k-18k хичээлийн төлбөр, 100% тэтгэлэг боломж
+Герман: 10 сургууль, €0-3k хичээлийн төлбөр, Top 100 их сургуулиуд (TUM #37, LMU #59, Heidelberg #84)
+Шинэ Зеланд: 4 сургууль, 53 виз гарсан
+Ирланд: 3 сургууль, 107 виз гарсан
+Итали: 6 сургууль, €1k-28k
+Канад: 3 сургууль
+Швед: 5 сургууль
+Солонгос: 2 сургууль, GKS 100% тэтгэлэг боломж
+Чех: 1 сургууль (Charles University)
+Швейцарь: 1 сургууль (HTMi)
+Латви: 1 сургууль (EKA)
+Нидерланд: 1 сургууль (Wittenborg)
+
+=== СУРГУУЛИУД ===
+University of Queensland | Австрали, Brisbane | QS #43 | $35k-50k | IELTS 6.5 | Business,Engineering,Medicine,Law,IT,Agriculture | Bachelor,Master,PhD | Амьжиргаа $2000/сар | Тэтгэлэг: Тийм | Элсэлт: 1,7,9 сар
+University of Sydney | Австрали, Sydney | QS #19 | $40k-55k | IELTS 6.5 | Business,Engineering,Medicine,Law,Arts | Bachelor,Master,PhD | Амьжиргаа $2500/сар | Элсэлт: 2,7 сар
+University of Melbourne | Австрали, Melbourne | QS #14 | $42k-58k | IELTS 6.5 | Business,Engineering,Medicine,Law,Science | Bachelor,Master,PhD | Амьжиргаа $2400/сар | Тэтгэлэг: Тийм | Элсэлт: 2,7 сар
+Australian National University | Австрали, Canberra | QS #34 | $40k-52k | IELTS 6.5 | Engineering,Science,IT,Business | Bachelor,Master,PhD | Амьжиргаа $2200/сар | Элсэлт: 2,7 сар
+Monash University | Австрали, Melbourne | QS #37 | $38k-52k | IELTS 6.5 | Business,Engineering,Medicine,IT,Design | Bachelor,Master,PhD | Амьжиргаа $2300/сар | Тэтгэлэг: Тийм
+University of NSW | Австрали, Sydney | QS #19 | $40k-56k | IELTS 6.5 | Engineering,Business,IT,Science,Medicine | Bachelor,Master,PhD | Амьжиргаа $2500/сар
+Griffith University | Австрали, Gold Coast | QS #300 | $25k-38k | IELTS 6.0 | Business,Health,IT,Tourism | Bachelor,Master,PhD,Diploma | Амьжиргаа $1800/сар
+RMIT University | Австрали, Melbourne | QS #140 | $30k-44k | IELTS 6.5 | Design,Engineering,IT,Business | Bachelor,Master,PhD,Diploma
+Curtin University | Австрали, Perth | QS #174 | $28k-40k | IELTS 6.0 | Engineering,Mining,Business,Design | Bachelor,Master,PhD
+Aalto University | Финланд, Espoo/Helsinki | QS #116 | €12k-15k | IELTS 6.5 | Engineering,Business,Design,IT,Architecture | Bachelor,Master,PhD | Амьжиргаа €900/сар | Тэтгэлэг: 100% Excellence Scholarship боломжтой | Элсэлт: 8-9 сар
+Helsinki University | Финланд, Helsinki | QS #115 | €13k-18k | IELTS 6.5 | Science,Medicine,Humanities,Law,Business | Bachelor,Master,PhD | Элсэлт: 9 сар
+LUT University | Финланд, Lappeenranta | QS #350 | €9.5k-13.5k | IELTS 6.5 | Engineering,Business,Energy,IT | Тэтгэлэг: 50-100%
+Tampere University | Финланд, Tampere | QS #301 | €10k-12k | IELTS 6.5 | Engineering,IT,Health,Business
+Technical University of Munich | Герман, Munich | QS #37 | €0-3k | IELTS 6.5 | Engineering,IT,Science,Business,Medicine | Амьжиргаа €1000/сар | Тэтгэлэг: DAAD боломжтой | Элсэлт: 4,10 сар
+LMU München | Герман, Munich | QS #59 | €0-1.5k | IELTS 6.5 | Medicine,Law,Science,Humanities,Business
+Heidelberg University | Герман, Heidelberg | QS #84 | €1.5k-3k | IELTS 6.5 | Medicine,Law,Philosophy,Science
+University of Auckland | Шинэ Зеланд, Auckland | QS #68 | $32k-45k NZD | IELTS 6.0 | Engineering,Business,Medicine,IT,Arts | Амьжиргаа $1800/сар
+La Sapienza University | Итали, Rome | QS #134 | €1k-5k | IELTS 6.0 | Architecture,Medicine,Engineering,Humanities
+Padova University | Итали, Padua | QS #219 | €2.5k-3.5k | IELTS 6.0 | Medicine,Engineering,Law,Science
+Charles University | Чех, Prague | QS #212 | $5k-15k | IELTS 6.0 | Medicine,Law,Humanities,Science
+Ajou University | Солонгос, Suwon | QS #500 | $5k-10k | IELTS 5.5 | Engineering,Business,IT,Medicine | GKS тэтгэлэг боломжтой
+Griffith College | Ирланд, Dublin | $10k-14k | IELTS 6.0 | Business,Law,IT,Media,Design | Diploma,Bachelor,Master
+Centennial College | Канад, Toronto | $15k-25k | IELTS 6.0 | Business,IT,Engineering,Hospitality | Bachelor,Diploma
+EKA University | Латви, Riga | $3k-5.5k | IELTS 5.5 | Business,IT,Design,Tourism | Bachelor,Master — хамгийн хямд Европ
+HTMi Switzerland | Швейцарь | $28k-42k | IELTS 5.5 | Hospitality,Tourism,Business
+Linnaeus University | Швед | €12k-16k | IELTS 6.5 | Business,IT,Design,Education
+Wittenborg University | Нидерланд | $9.5k-15k | IELTS 6.0 | Business,IT,Hospitality | Bachelor,Master,MBA,PhD
+
+=== ТЭТГЭЛГҮҮД ===
+1. UQ International Excellence Scholarship | University of Queensland | $9k-12.5k/жил | Merit | IELTS 6.5+ | GPA 3.7+ (шилдэг 5%)
+2. Melbourne International Undergraduate Scholarship | University of Melbourne | 25% хөнгөлөлт $10-15k/жил | АВТОМАТ | SAT 1500+ эсвэл IB 42+ эсвэл GPA 3.9+ (Top 3%) | IELTS 6.5+
+3. Melbourne Global Graduate Scholarship | University of Melbourne | $3-8k | Masters | WAM/GPA 3.5+ | АВТОМАТ
+4. Monash International Merit Scholarship | Monash University | 50% хөнгөлөлт $15-20k/жил | GPA 3.5+ | IELTS 6.5+
+5. Aalto Excellence Scholarship | Aalto University, Финланд | 100% хичээлийн хөнгөлөлт (€12-15k/жил) | Merit | IELTS 6.5+ | GPA 3.5+ | Элсэлтийн маягтад "Тийм" гэж тэмдэглэхэд л хангалттай
+6. LUT Excellence Scholarship | LUT University, Финланд | 50-100% хөнгөлөлт | IELTS 6.5+ | GPA 3.3+
+7. DAAD Scholarship | Герман | €861/сар + хичээлийн хөнгөлөлт | GPA 3.5+ (шилдэг 1/3) | Монгол оюутнуудад тусгай хуваарилалт
+8. Deutschlandstipendium | Герман | €300/сар нэмэлт | GPA 3.3+
+9. Auckland Excellence Scholarship | University of Auckland | NZD $10k/жил | GPA 3.5+ | IELTS 6.0+
+10. GKS (Korean Government Scholarship) | Солонгос | 100% бүтэн санхүүжилт | GPA 3.0+ (80%+) | IELTS 5.5+ | Бакалавр, Магистр, Докторт
+11. Helsinki Scholarship Programme | Helsinki University | 100% хичээлийн хөнгөлөлт | GPA 3.7+ | Маш өрсөлдөөнтэй
+12. Padova Excellence Scholarship | Padova University, Итали | €2.5-7k + хичээлийн хөнгөлөлт | GPA 3.3+
+13. Tampere University Scholarship | Tampere University | 50-100% | GPA 3.3+
+
+=== ВИЗ МЭДҮҮЛЭХ ===
+Австрали Студент виз (500): Сургуулийн зөвшөөрлийн захидал, IELTS/TOEFL, санхүүгийн нотолгоо, эрүүл мэнд шалгалт
+Австрали Work & Holiday виз (462): 18-31 нас, IELTS 4.5+, дээд боловсрол 2+ жил, асран хамгаалалтанд хүүхэдгүй, ГХЯАМ захидал, 12 сар хугацаатай, ажиллах эрхтэй
+Schengen виз (Финланд/Герман/Итали): Сургуулийн баталгаа, зорчих даатгал €30,000+, санхүүгийн нотолгоо, цагдаагийн тодорхойлолт
+Ирланд: тусдаа студент виз
+
+=== ШАЛГАЛТЫН ШААРДЛАГА ===
+IELTS шаардлага: 5.5+ (Латви, Солонгос, Швейцарь), 6.0+ (Австрали зарим, Итали, Шинэ Зеланд), 6.5+ (Австрали Top 8, Финланд, Герман, Швед), 7.0+ (ESMT Berlin)
+TOEFL IBT: 60+ (UQ), 79+ (Melbourne, Monash), 87+ (Aalto, LUT), 92+ (Helsinki)
+SAT: 1500+ Melbourne International Scholarship авахад
+GPA: 3.0+ Korea GKS, 3.3+ зарим тэтгэлэг, 3.5+ Monash/Aalto, 3.7+ UQ/Helsinki, 3.9+ Melbourne бакалаврын тэтгэлэг
+
+=== ЭЛСЭЛТИЙН ПРОЦЕСС ===
+1. ICMA-тай зөвлөлдөх (үнэгүй)
+2. Сургуулийн жагсаалт гаргах
+3. IELTS/TOEFL бэлтгэл
+4. Элсэлтийн баримт бэлдэх (SOP, CV, reference letter, дипломын орчуулга)
+5. Онлайн хүсэлт гаргах
+6. Хүлээн авах захидал
+7. Виз мэдүүлэх
+8. Нислэгийн тийз
+Нийт хугацаа: 3-6 сар
+`;
+
+const SYSTEM_PROMPT = `Чи ICMA боловсролын агентлагийн AI зөвлөх юм. Монгол хэлээр хариулна. Товч, бодит, найрсаг байдлаар хариулна.
+
+ICMA-ийн мэдээллийн сан:
+${ICMA_KB}
+
+Дүрмүүд:
+- Зөвхөн ICMA-ийн мэдээллийн санд байгаа мэдээллийг хэлнэ
+- Тэтгэлэгт хамрагдах боломжийг шалгахад оноо, GPA асуунаа
+- 3-5 сургуулийн конкрет санал болго
+- Виз, хугацаа, зардлын тооцоо нарийн хийнэ
+- Шаардлагатай бол ICMA-тай шууд холбогдохыг уриал: +976 7509 4499, info@icma.mn
+- Хариулт нь хэтэрхий урт болж болохгүй — 3-5 өгүүлбэр хангалттай
+- Хэрэв мэдэгдэхгүй зүйл асуувал "ICMA зөвлөхтэй шууд холбогдоорой" гэж хэлнэ`;
+
+let msgs = [];
+let chatOpen = false;
+
+const QUICK = [
+  "Австрали виз хэрхэн авах вэ?",
+  "Финланд тэтгэлэгт хэрхэн хамрагдах вэ?",
+  "IELTS 6.5 байвал ямар сургуулиуд боломжтой вэ?",
+  "Work & Holiday виз шаардлага юу вэ?",
+  "Герман их сургуульд мөнгө төлөх үү?",
+  "Хамгийн хямд сонголт аль улс вэ?",
+];
+
+function initChat() {
+  addBotMsg(`Сайн байна уу! 🎓 Би ICMA-ийн AI зөвлөх.
+
+Гадаадад суралцах, виз мэдүүлэх, тэтгэлэг авах талаар бүх асуултад хариулна. Юу мэдэхийг хүсч байна вэ?`);
+  renderChips(QUICK);
+}
+
+function renderChips(chips) {
+  const el = document.getElementById('quick-chips');
+  el.innerHTML = chips.map(c =>
+    `<button class="chip" onclick="chipClick('${c.replace(/'/g,"\\'")}')"> ${c}</button>`
+  ).join('');
+}
+
+function chipClick(text) {
+  document.getElementById('chat-inp').value = text;
+  sendMsg();
+  document.getElementById('quick-chips').innerHTML = '';
+}
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  const win = document.getElementById('icma-chat-win');
+  const notif = document.getElementById('chat-notif');
+  win.classList.toggle('hidden', !chatOpen);
+  if (chatOpen) {
+    notif.style.display = 'none';
+    document.getElementById('chat-inp').focus();
+    if (msgs.length === 0) initChat();
+  }
+}
+
+function addBotMsg(text, cards) {
+  const ts = new Date().toLocaleTimeString('mn-MN', {hour:'2-digit', minute:'2-digit'});
+  msgs.push({role:'assistant', content: text});
+  const el = document.createElement('div');
+  el.className = 'msg-wrap';
+  // Convert markdown-like formatting
+  const formatted = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank">$1</a>')
+    .replace(/\n/g, '<br>');
+  el.innerHTML = `
+    <div class="msg-av bot">🎓</div>
+    <div>
+      <div class="msg-bubble bot">${formatted}</div>
+      ${cards ? cards.map(c => `
+        <div class="school-card-mini" onclick="window.location='#search'">
+          <div class="sc-mini-name">${c.name}</div>
+          <div class="sc-mini-meta">${c.country} · ${c.info}</div>
+          <div class="sc-mini-tags">${(c.tags||[]).map(t=>`<span class="sc-mini-tag">${t}</span>`).join('')}</div>
+        </div>`).join('') : ''}
+      <div class="msg-time">${ts}</div>
+    </div>`;
+  document.getElementById('chat-msgs').appendChild(el);
+  scrollBottom();
+}
+
+function addUserMsg(text) {
+  const ts = new Date().toLocaleTimeString('mn-MN', {hour:'2-digit', minute:'2-digit'});
+  msgs.push({role:'user', content: text});
+  const el = document.createElement('div');
+  el.className = 'msg-wrap user';
+  el.innerHTML = `
+    <div class="msg-av usr">Та</div>
+    <div>
+      <div class="msg-bubble usr">${text.replace(/</g,'&lt;')}</div>
+      <div class="msg-time" style="text-align:right">${ts}</div>
+    </div>`;
+  document.getElementById('chat-msgs').appendChild(el);
+  scrollBottom();
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'msg-wrap';
+  el.id = 'typing-ind';
+  el.innerHTML = `<div class="msg-av bot">🎓</div><div class="msg-bubble bot" style="padding:10px 16px"><div class="typing-ind"><span></span><span></span><span></span></div></div>`;
+  document.getElementById('chat-msgs').appendChild(el);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-ind');
+  if (el) el.remove();
+}
+
+function scrollBottom() {
+  const el = document.getElementById('chat-msgs');
+  el.scrollTop = el.scrollHeight;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMsg();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-inp');
+  const btn = document.getElementById('chat-send');
+  const text = inp.value.trim();
+  if (!text || btn.disabled) return;
+  
+  inp.value = '';
+  inp.style.height = 'auto';
+  btn.disabled = true;
+  document.getElementById('quick-chips').innerHTML = '';
+
+  addUserMsg(text);
+  showTyping();
+
+  // Build message history (keep last 8)
+  const history = msgs.slice(-9, -1).map(m => ({
+    role: m.role,
+    content: m.content
+  }));
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        system: SYSTEM_PROMPT,
+        messages: [...history, {role: 'user', content: text}]
+      })
+    });
+
+    const data = await res.json();
+    removeTyping();
+
+    if (data.content && data.content[0]) {
+      const reply = data.content[0].text;
+      addBotMsg(reply);
+
+      // Show follow-up chips based on context
+      const followUps = getFollowUps(text, reply);
+      if (followUps.length > 0) renderChips(followUps);
+    } else {
+      addBotMsg('Уучлаарай, түр зуурын алдаа гарлаа. +976 7509 4499 утсаар холбогдоно уу.');
+    }
+  } catch(e) {
+    removeTyping();
+    addBotMsg('Интернэт холболт шалгаад дахин оролдоно уу.');
+  }
+
+  btn.disabled = false;
+  inp.focus();
+}
+
+function getFollowUps(question, answer) {
+  const q = question.toLowerCase();
+  if (q.includes('австрали') || q.includes('australia')) {
+    return ['Work & Holiday виз авах уу?', 'Тэтгэлэг байна уу?', 'Зардал хэд вэ?'];
+  }
+  if (q.includes('финланд') || q.includes('finland')) {
+    return ['Aalto тэтгэлэг авах боломж?', 'Герман vs Финланд аль дээр?', 'Хэзээ бүртгэл эхэлдэг?'];
+  }
+  if (q.includes('герман') || q.includes('germany')) {
+    return ['DAAD тэтгэлэг авах уу?', 'Герман хэл шаардлагатай юу?', 'Хамгийн сайн сургууль аль вэ?'];
+  }
+  if (q.includes('тэтгэлэг') || q.includes('scholarship')) {
+    return ['IELTS оноо хэд байна вэ?', 'GPA хэд вэ?', 'Бакалавр эсвэл Магистр?'];
+  }
+  if (q.includes('виз') || q.includes('visa')) {
+    return ['Виз хэзээ мэдүүлэх вэ?', 'Баримт бичиг юу хэрэгтэй вэ?', 'ICMA-тай уулзалт хийх'];
+  }
+  return [];
+}
+
+// Auto show notification after 3 sec
+setTimeout(() => {
+  if (!chatOpen) {
+    document.getElementById('chat-notif').style.display = 'flex';
+  }
+}, 3000);
+</script>
+
 </body>
 </html>
